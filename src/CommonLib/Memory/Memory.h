@@ -5,15 +5,25 @@
 
 #include "Types.h"
 
-#ifdef _WIN32
-#define MEMORY_IS_VALID(p) (*(long int*)p!=0xCDCDCDCD)
-#define MEMORY_IS_INVALID(p) (p==0xCDCDCDCD)
-#elif _WIN64
-#define MEMORY_IS_VALID(p) (p!=0xCDCDCDCD)
-#define MEMORY_IS_INVALID(p) (p==0xCDCDCDCD)
+#if defined(_WIN64)
+#include <stdint.h>
+#define MEMORY_UNINIT_PATTERN ((uintptr_t)0xCDCDCDCDCDCDCDCDULL)
+#elif defined(_WIN32)
+#include <stdint.h>
+#define MEMORY_UNINIT_PATTERN ((uintptr_t)0xCDCDCDCDUL)
+#endif
+
+#if defined(_WIN64) || defined(_WIN32)
+INLINE int Memory_isValid(const void * p)
+{
+  uintptr_t addr = (uintptr_t)p;
+  return (addr != 0) && (addr != MEMORY_UNINIT_PATTERN);
+}
+#define MEMORY_IS_VALID(p) (Memory_isValid(p))
+#define MEMORY_IS_INVALID(p) (!MEMORY_IS_VALID(p))
 #else
-#define MEMORY_IS_VALID(p) (p!=0)
-#define MEMORY_IS_INVALID(p) (p==0)
+#define MEMORY_IS_VALID(p) ((p) != 0)
+#define MEMORY_IS_INVALID(p) (!MEMORY_IS_VALID(p))
 #endif
 
 PUBLIC void* Memory_alloc(unsigned int nbBytes);
